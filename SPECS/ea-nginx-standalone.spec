@@ -1,7 +1,7 @@
 Name:           ea-nginx-standalone
 Version:        1.0
 # Doing release_prefix this way for Release allows for OBS-proof versioning, See EA-4552 for more details
-%define release_prefix 3
+%define release_prefix 4
 Release:        %{release_prefix}%{?dist}.cpanel
 Summary:        Enable standalone config for ea-nginx
 License:        GPL
@@ -61,11 +61,23 @@ if [ $1 -eq 0 ]; then
     fi
 fi
 
+%postun
+
+# The flag file is gone by now, so this regenerates ea-nginx back to reverse
+# proxy mode and drops the webapp includes that only standalone mode uses.
+# Not on upgrade ($1 -gt 0): %posttrans already runs it then.
+if [ $1 -eq 0 ] && [ -x /usr/local/cpanel/scripts/ea-nginx ]; then
+    /usr/local/cpanel/scripts/ea-nginx config --all || :
+fi
+
 %files
 %defattr(0644,root,root,0755)
 /etc/nginx/ea-nginx/enable.standalone
 
 %changelog
+* Wed Nov 18 2026 Chris Castillo <chris.castillo@webpros.com> - 1.0-4
+- EA4-354: Regenerate ea-nginx config on removal so it returns to reverse proxy mode
+
 * Mon Oct 02 2023 Travis Holloway <t.holloway@cpanel.net> - 1.0-3
 - EA-11530: Disable file protect when in standalone mode
 
